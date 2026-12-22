@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="nextcloud_blue">#FF0082C9</color>
+    <color name="nextcloud_blue_light">#FF0082C9</color>
+    <!-- Matches the Compose theme's background (Theme.kt) -->
+    <color name="window_background">#FFF7F9FF</color>
+</resources>

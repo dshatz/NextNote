@@ -1,0 +1,81 @@
+CREATE TABLE note (
+    local_id TEXT NOT NULL PRIMARY KEY,
+    remote_id INTEGER UNIQUE,
+    etag TEXT,
+    title TEXT NOT NULL,
+    content TEXT NOT NULL,
+    category TEXT NOT NULL DEFAULT '',
+    favorite INTEGER AS kotlin.Boolean NOT NULL DEFAULT 0,
+    read_only INTEGER AS kotlin.Boolean NOT NULL DEFAULT 0,
+    modified INTEGER NOT NULL,
+    dirty_fields INTEGER NOT NULL DEFAULT 0,
+    rev INTEGER NOT NULL DEFAULT 0,
+    deleted INTEGER AS kotlin.Boolean NOT NULL DEFAULT 0,
+    sync_error TEXT
+);
+
+selectVisible:
+SELECT * FROM note WHERE deleted = 0 ORDER BY favorite DESC, modified DESC;
+
+selectByLocalId:
+SELECT * FROM note WHERE local_id = ?;
+
+selectByRemoteId:
+SELECT * FROM note WHERE remote_id = ?;
+
+selectPending:
+SELECT * FROM note
+WHERE sync_error IS NULL AND (deleted = 1 OR remote_id IS NULL OR dirty_fields != 0)
+ORDER BY modified;
+
+pendingRevision:
+SELECT COALESCE(SUM(rev), 0) FROM note
+WHERE sync_error IS NULL AND (deleted = 1 OR remote_id IS NULL OR dirty_fields != 0);
+
+insertLocal:
+INSERT INTO note(local_id, title, content, category, favorite, modified, dirty_fields, rev)
+VALUES (?, ?, ?, ?, ?, ?, ?, 1);
+
+updateLocal:
+UPDATE note
+SET title = :title, content = :content, favorite = :favorite, modified = :modified,
+    dirty_fields = dirty_fields | :mask, rev = rev + 1, sync_error = NULL
+WHERE local_id = :localId AND deleted = 0;
+
+markDeleted:
+UPDATE note SET deleted = 1, rev = rev + 1, sync_error = NULL WHERE local_id = ?;
+
+applyPushed:
+UPDATE note
+SET remote_id = :remoteId,
+    etag = :etag,
+    title = CASE WHEN rev = :rev THEN :title ELSE title END,
+    modified = CASE WHEN rev = :rev THEN :modified ELSE modified END,
+    dirty_fields = CASE WHEN rev = :rev THEN 0 ELSE dirty_fields END
+WHERE local_id = :localId;
+
+resetToCreate:
+UPDATE note SET remote_id = NULL, etag = NULL, dirty_fields = :mask WHERE local_id = :localId;
+
+setSyncError:
+UPDATE note SET sync_error = ? WHERE local_id = ?;
+
+insertRemote:
+INSERT INTO note(local_id, remote_id, etag, title, content, category, favorite, read_only, modified)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?);
+
+overwriteFromRemote:
+UPDATE note
+SET etag = :etag, title = :title, content = :content, category = :category, favorite = :favorite,
+    read_only = :readOnly, modified = :modified, dirty_fields = 0, sync_error = NULL
+WHERE remote_id = :remoteId;
+
+deleteByLocalId:
+DELETE FROM note WHERE local_id = ?;
+
+deleteCleanNotIn:
+DELETE FROM note
+WHERE remote_id IS NOT NULL AND dirty_fields = 0 AND deleted = 0 AND remote_id NOT IN ?;
+
+deleteAll:
+DELETE FROM note;

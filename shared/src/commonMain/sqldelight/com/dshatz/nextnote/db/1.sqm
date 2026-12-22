@@ -1,0 +1,4 @@
+ALTER TABLE note ADD COLUMN category TEXT NOT NULL DEFAULT '';
+
+-- Notes synced before this column existed have no category; force a full re-fetch.
+DELETE FROM sync_meta WHERE key = 'pruneBefore';

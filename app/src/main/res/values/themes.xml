@@ -1,0 +1,7 @@
+<resources>
+    <style name="Theme.NextNotes" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/window_background</item>
+        <item name="android:colorPrimary">@color/nextcloud_blue</item>
+        <item name="android:colorAccent">@color/nextcloud_blue</item>
+    </style>
+</resources>
